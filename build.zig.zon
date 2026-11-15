@@ -2,6 +2,7 @@
     .name = .omg,
     .version = "1.1.0",
     .fingerprint = 0xbf4fb41e48d02d7c,
+    .minimum_zig_version = "0.17.0",
     .paths = .{
         "core",
         "emacs",

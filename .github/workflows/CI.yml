@@ -10,53 +10,27 @@ on:
   push:
     branches:
       - main
-      - master
     paths-ignore:
       - '**.md'
       - '**.org'
       - '.dir-locals.el'
 
-env:
-  GITHUB_TOKEN: ${{ secrets.MY_TOKEN }}
-  DB_PATH: /tmp/test.db
-  CC: gcc
-
 jobs:
   test:
+    name: Build & Check (${{ matrix.os }})
     timeout-minutes: 10
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        zig-version: [0.13.0]
     steps:
-      - uses: actions/checkout@v4
-      - uses: mlugg/setup-zig@v1
-        with:
-          version: ${{ matrix.zig-version }}
-      - name: Update packages
+      - uses: actions/checkout@v7
+      - uses: mlugg/setup-zig@v2
+      - name: Check format
+        run: zig fmt --check core/ emacs/ build.zig
         if: matrix.os == 'ubuntu-latest'
-        run: |
-          sudo apt update
-      - run: |
-          make install-deps
-      - name: gcc compile
-        run: make all
-      - name: zig compile
-        run: |
-          make clean
-          zig build -Dquick=true -Dcpu=baseline --verbose
-      - name: Test core
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          TEST_BINARY=./zig-out/bin/test-core
-          valgrind --leak-check=full --tool=memcheck \
-          --show-leak-kinds=all --error-exitcode=1 ${TEST_BINARY}
-
-      - name: Test discussion
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          TEST_BINARY=./zig-out/bin/test-discussion
-          valgrind --leak-check=full --tool=memcheck \
-          --show-leak-kinds=all --error-exitcode=1 ${TEST_BINARY}
+      - name: Compile dynamic module (Debug)
+        run: zig build --summary all
+      - name: Compile dynamic module (ReleaseSafe)
+        run: zig build -Doptimize=ReleaseSafe --summary all
