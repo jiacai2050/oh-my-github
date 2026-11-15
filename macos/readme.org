@@ -1,0 +1,96 @@
+#+TITLE: Oh My GitHub for macOS
+#+AUTHOR: Jiacai Liu
+#+LANGUAGE: en
+#+OPTIONS: toc:nil num:nil
+#+STARTUP: content
+
+Oh My GitHub for macOS is a lightweight, high-performance native desktop client designed for managing, searching, and operating your GitHub repositories alongside your local development workspace.
+
+It features a modern SwiftUI interface statically linked to the pure [[https://ziglang.org][Zig]] core through an Apple-standard =OMGBridge.xcframework=, providing a zero-dependency, self-contained native binary.
+
+* Features
+- *Dual-mode UI*:
+  - *Main Workspace Window*: Full-featured repository browser with multi-dimensional sidebar filters, search bar, and detailed action panel.
+  - *Menu Bar Extra*: System tray quick switcher (=MenuBarQuickSwitcher=) living in the macOS top menu bar for fast repository status lookup and quick navigation.
+- *Local Workspace Inspection*:
+  - Automatically inspects local repository paths under the workspace root (e.g. =~/{workspace}/{owner}/{repo}=).
+  - Real-time Git status detection (Cloned vs. Not Cloned, branch name discovery from =.git/HEAD=) powered by pure Zig 0.17 =std.Io= filesystem interfaces.
+- *GitHub Synchronization*:
+  - One-click asynchronous full sync of created/starred repositories into a local SQLite database.
+  - Safe pagination with robust HTTP error handling and connection reuse management.
+- *Integrated Developer Actions*:
+  - *Clone*: Fast-clone repositories with =--depth=1= into your local workspace.
+  - *Pull*: Perform fast-forward pulls on local repositories directly from the UI.
+  - *Open in Terminal*: Jump straight to the local repository directory in macOS Terminal.
+  - *Open in Emacs*: Open the repository in your GUI or daemonized Emacs.
+  - *Reveal in Finder*: Open the repository path in Finder.
+  - *Open on GitHub*: Jump directly to the remote repository in your default browser.
+- *Flexible Token Management*:
+  - Automated discovery precedence: Custom Settings → Environment (=GITHUB_TOKEN= / =GH_TOKEN=) → GitHub CLI (=gh auth token=).
+  - Token connectivity testing with real-time feedback and masked prefix display.
+- *Database Sharing with Emacs*:
+  - SQLite database defaults to =~/Library/Application Support/OhMyGitHub/omg.db=.
+  - One-click preset to switch to =~/.emacs.d/omg.db=, seamlessly sharing data between the macOS GUI app and the Emacs module.
+
+* Architecture
+#+begin_src text
++-------------------------------------------------------------+
+|                     macOS Native UI                         |
+|  - SwiftUI 6 (Views/MainWorkspaceView, MenuBarQuickSwitcher)|
+|  - AppState (@MainActor ObservableObject)                   |
+|  - OMGClient (Swift Async/Await wrapper)                    |
++-------------------------------------------------------------+
+                              |
+                     OMGBridge.xcframework
+                  (Apple Standard binaryTarget)
+                              |
++-------------------------------------------------------------+
+|                      C-ABI Bridge                           |
+|  - macos/bridge/omg_bridge.zig (Async workers, C export)    |
+|  - macos/bridge/omg_bridge.h (C Header & module.modulemap)  |
++-------------------------------------------------------------+
+                              |
++-------------------------------------------------------------+
+|                       Zig Core                              |
+|  - core/workspace.zig (Pure std.Io workspace detector)      |
+|  - core/github.zig    (TigerStyle REST API client)          |
+|  - core/omg.zig       (stdgo SQLite Storage engine)         |
++-------------------------------------------------------------+
+#+end_src
+
+*** Source Structure
+- =macos/OhMyGithub/App.swift=: Main entry point with =AppDelegate= window activation policy.
+- =macos/OhMyGithub/AppState.swift=: Reactive application state, Token discovery, and task management.
+- =macos/OhMyGithub/OMGBridge.swift=: Swift async wrapper around C-ABI functions.
+- =macos/OhMyGithub/Models.swift=: Data models and status enums.
+- =macos/OhMyGithub/Views/=: Modular SwiftUI views (Workspace, Sidebar, RepoList, RepoDetail, Settings, MenuBar).
+- =macos/bridge/=: C-ABI export layer linking Zig core to Swift.
+- =macos/Package.swift=: Swift Package Manager configuration using =.binaryTarget=.
+
+* Building and Running
+Requires [[https://ziglang.org/download/][Zig 0.17+]], Xcode command line tools, and Swift 5.9+.
+
+#+begin_src sh
+# 1. Compile Zig core, generate OMGBridge.xcframework, and build debug Swift app
+make macos
+
+# 2. Run the application
+make run
+
+# 3. Headless smoke test (runs full sync pipeline without opening GUI window)
+./macos/.build/arm64-apple-macosx/debug/OhMyGithub --test-sync
+
+# 4. Build self-contained Release distribution (.app bundle and .dmg archive)
+make dist
+#+end_src
+
+The distribution archive will be placed under =dist/=:
+- =dist/OhMyGithub.app= (Self-contained, Ad-hoc signed application)
+- =dist/OhMyGithub.dmg= (Ready-to-distribute compressed DMG image)
+
+* Logs
+Runtime logs are written simultaneously to standard error and to:
+#+begin_src text
+~/Library/Logs/OhMyGitHub/OhMyGitHub.log
+#+end_src
+Logs can be opened or revealed in Finder directly from the Settings window.

@@ -1,0 +1,59 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'core/**'
+      - 'macos/**'
+      - 'scripts/**'
+      - 'build.zig'
+      - 'Makefile'
+      - '.github/workflows/macos-ci.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'core/**'
+      - 'macos/**'
+      - 'scripts/**'
+      - 'build.zig'
+      - 'Makefile'
+      - '.github/workflows/macos-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-package:
+    name: Build & Package (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Show environment
+        run: |
+          zig version
+          swift --version
+
+      - name: Build macOS app (Debug)
+        run: make macos
+
+      - name: Build release package (DMG)
+        run: make dist
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OhMyGithub-macOS
+          path: dist/OhMyGithub.dmg
+          retention-days: 7

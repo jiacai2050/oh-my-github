@@ -43,4 +43,29 @@ pub fn build(b: *std.Build) void {
         }),
     });
     b.installArtifact(dyn_lib);
+
+    const workspace_mod = b.createModule(.{
+        .root_source_file = b.path("core/workspace.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    // Native C-ABI bridge library for macOS Swift client
+    const bridge_lib = b.addLibrary(.{
+        .linkage = .static,
+        .name = "omgbridge",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("macos/bridge/omg_bridge.zig"),
+            .target = target,
+            .optimize = optimize,
+            .link_libc = true,
+            .imports = &.{
+                .{ .name = "omg", .module = core_mod },
+                .{ .name = "stdgo", .module = stdgo_mod },
+                .{ .name = "workspace", .module = workspace_mod },
+            },
+        }),
+    });
+    bridge_lib.bundle_compiler_rt = true;
+    b.installArtifact(bridge_lib);
 }

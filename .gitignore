@@ -13,3 +13,7 @@ zig-pkg
 .project
 share.org
 vcpkg_installed/
+.build
+*.app
+dist
+*.dmg

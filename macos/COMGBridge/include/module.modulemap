@@ -1,0 +1,4 @@
+module OMGBridge [system] {
+    header "omg_bridge.h"
+    export *
+}

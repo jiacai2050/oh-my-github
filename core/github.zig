@@ -28,6 +28,7 @@ pub const GitHubClient = struct {
     allocator: std.mem.Allocator,
     io: std.Io,
     token: ?[]const u8,
+    auth_header: ?[]const u8,
     timeout_ns: u64,
 
     fn jsonString(val: ?std.json.Value) ?[]const u8 {
@@ -46,16 +47,26 @@ pub const GitHubClient = struct {
         assert(timeout_sec >= 0);
 
         const sec: u64 = if (timeout_sec > 0) @intCast(timeout_sec) else 10;
+        const owned_token = if (token) |tok| (if (tok.len > 0) try allocator.dupe(u8, tok) else null) else null;
+        errdefer if (owned_token) |tok| allocator.free(tok);
+
+        const auth_header = if (owned_token) |tok|
+            try std.fmt.allocPrint(allocator, "Bearer {s}", .{tok})
+        else
+            null;
+
         return .{
             .allocator = allocator,
             .io = io,
-            .token = if (token) |tok| try allocator.dupe(u8, tok) else null,
+            .token = owned_token,
+            .auth_header = auth_header,
             .timeout_ns = sec * std.time.ns_per_s,
         };
     }
 
     pub fn deinit(self: *GitHubClient) void {
         if (self.token) |tok| self.allocator.free(tok);
+        if (self.auth_header) |auth| self.allocator.free(auth);
     }
 
     fn newRequest(
@@ -73,10 +84,9 @@ pub const GitHubClient = struct {
 
         try req.header.set("User-Agent", "oh-my-github");
         try req.header.set("Accept", accept orelse "application/vnd.github.v3+json");
-        if (self.token) |tok| {
-            const authorization = try std.fmt.allocPrint(self.allocator, "Bearer {s}", .{tok});
-            defer self.allocator.free(authorization);
-            try req.header.set("Authorization", authorization);
+        try req.header.set("Connection", "close");
+        if (self.auth_header) |auth| {
+            try req.header.set("Authorization", auth);
         }
 
         return client.do(&req);
@@ -458,13 +468,13 @@ pub const GitHubClient = struct {
 
     pub fn syncCreatedRepos(self: *GitHubClient, storage: *Storage, channel: anytype) !void {
         const io = self.io;
-        var client = http.Client.init(self.allocator, io, .{ .timeout_ns = self.timeout_ns });
-        defer client.deinit();
-
         var page_index: usize = 1;
         var total_synced_count: usize = 0;
 
         while (page_index <= PAGE_COUNT_MAX) : (page_index += 1) {
+            var client = http.Client.init(self.allocator, io, .{ .timeout_ns = self.timeout_ns });
+            defer client.deinit();
+
             const url = try std.fmt.allocPrint(
                 self.allocator,
                 "https://api.github.com/user/repos?type=owner&per_page=100&page={d}",
@@ -475,14 +485,29 @@ pub const GitHubClient = struct {
             var resp = try self.newRequest(&client, .GET, url, null, null);
             defer resp.close();
 
+            std.log.info("syncCreatedRepos: page={d}, http_status={d}", .{ page_index, resp.status_code });
+
             const body = try resp.readAllAlloc(1024 * 1024 * 2);
             defer self.allocator.free(body);
+
+            std.log.info("syncCreatedRepos: page={d}, body_len={d}", .{ page_index, body.len });
+
+            if (resp.status_code >= 400) {
+                std.log.err("syncCreatedRepos HTTP {d} error: {s}", .{ resp.status_code, body });
+                return error.GitHubApiError;
+            }
 
             var parsed = try std.json.parseFromSlice(std.json.Value, self.allocator, body, .{});
             defer parsed.deinit();
 
-            if (parsed.value != .array) break;
-            if (parsed.value.array.items.len == 0) break;
+            if (parsed.value != .array) {
+                std.log.err("syncCreatedRepos expected array but got {s}: {s}", .{ @tagName(parsed.value), body });
+                return error.InvalidApiResponse;
+            }
+            if (parsed.value.array.items.len == 0) {
+                std.log.info("syncCreatedRepos page={d} returned 0 items, done.", .{page_index});
+                break;
+            }
 
             const items = parsed.value.array.items;
             for (items) |item_val| {
@@ -520,6 +545,7 @@ pub const GitHubClient = struct {
             }
 
             channel.print("[created-repos] sync {d}\n", .{total_synced_count}) catch break;
+            std.log.info("syncCreatedRepos: page {d} processed, total synced: {d}", .{ page_index, total_synced_count });
 
             if (items.len < 100) break;
         }
@@ -527,13 +553,13 @@ pub const GitHubClient = struct {
 
     pub fn syncStarredRepos(self: *GitHubClient, storage: *Storage, channel: anytype) !void {
         const io = self.io;
-        var client = http.Client.init(self.allocator, io, .{ .timeout_ns = self.timeout_ns });
-        defer client.deinit();
-
         var page_index: usize = 1;
         var total_synced_count: usize = 0;
 
         while (page_index <= PAGE_COUNT_MAX) : (page_index += 1) {
+            var client = http.Client.init(self.allocator, io, .{ .timeout_ns = self.timeout_ns });
+            defer client.deinit();
+
             const url = try std.fmt.allocPrint(
                 self.allocator,
                 "https://api.github.com/user/starred?per_page=100&page={d}",
@@ -635,14 +661,29 @@ pub const GitHubClient = struct {
             var resp = try self.newRequest(&client, .GET, url, null, null);
             defer resp.close();
 
+            std.log.info("syncCreatedRepos: page={d}, http_status={d}", .{ page_index, resp.status_code });
+
             const body = try resp.readAllAlloc(1024 * 1024 * 2);
             defer self.allocator.free(body);
+
+            std.log.info("syncCreatedRepos: page={d}, body_len={d}", .{ page_index, body.len });
+
+            if (resp.status_code >= 400) {
+                std.log.err("syncCreatedRepos HTTP {d} error: {s}", .{ resp.status_code, body });
+                return error.GitHubApiError;
+            }
 
             var parsed = try std.json.parseFromSlice(std.json.Value, self.allocator, body, .{});
             defer parsed.deinit();
 
-            if (parsed.value != .array) break;
-            if (parsed.value.array.items.len == 0) break;
+            if (parsed.value != .array) {
+                std.log.err("syncCreatedRepos expected array but got {s}: {s}", .{ @tagName(parsed.value), body });
+                return error.InvalidApiResponse;
+            }
+            if (parsed.value.array.items.len == 0) {
+                std.log.info("syncCreatedRepos page={d} returned 0 items, done.", .{page_index});
+                break;
+            }
 
             const items = parsed.value.array.items;
             for (items) |item_val| {
