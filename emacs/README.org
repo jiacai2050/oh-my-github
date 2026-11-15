@@ -7,7 +7,7 @@ one advantage(or disadvantage 🤔).
 
 All that said, oh-my-github is not only designed for Emacs, it's designed as a generic framework for working with GitHub API.
 
-oh-my-github's core is written in C, so other language may use it as a library via FFI, I plan to improve [[https://github.com/jiacai2050/oh-my-github/tree/master/cli][CLI interface]] in future.
+oh-my-github's core is written in pure Zig (formerly C), so other language may use it as a library via FFI, I plan to improve [[https://github.com/jiacai2050/oh-my-github/tree/master/cli][CLI interface]] in future.
 
 Hope this explain what oh-my-github's design principle is, and why it exists besides X/Y/Z.
 #+end_quote
@@ -17,7 +17,7 @@ Hope this explain what oh-my-github's design principle is, and why it exists bes
 1. Download [[/emacs/omg.el][omg.el]]
 2. Download required shared object, and rename it to =omg-dyn.so= or =dll= suffix if you are on Windows
    - From [[https://github.com/jiacai2050/github-star/releases][release page]] according to your operating system
-   - or you can build it yourself with =make install-deps emacs-dyn=
+   - or you can build it yourself with =make emacs-dyn= (requires [[https://ziglang.org][Zig 0.17+]])
 3. Put above =el= and =so= files under =load-path=
 4. Generate Github personal access tokens at https://github.com/settings/tokens and add it to authinfo like:
    #+begin_src

@@ -5,12 +5,16 @@
 (require 'seq)
 
 (defun omg-gist--query-starred ()
-  (seq-into (omg-dyn-query-starred-gists)
-            'list))
+  (let ((entries (seq-into (omg-dyn-query-starred-gists) 'list)))
+    (when (null entries)
+      (message "No starred gists found in local database. Run 'M-x omg-sync' to fetch data."))
+    entries))
 
 (defun omg-gist--query-created ()
-  (seq-into (omg-dyn-query-created-gists)
-            'list))
+  (let ((entries (seq-into (omg-dyn-query-created-gists) 'list)))
+    (when (null entries)
+      (message "No created gists found in local database. Run 'M-x omg-sync' to fetch data."))
+    entries))
 
 (defun omg-gist--get-id ()
   (tabulated-list-get-id))
@@ -108,11 +112,11 @@
   "Local keymap for omg-gist-starred mode buffers.")
 
 (define-derived-mode omg-gist-starred-mode omg-gist-mode "omg-gist starred" "Manage starred gists"
-  (setq tabulated-list-format [("CreatedAt" 20)
-                               ("File" 30)
+  (setq tabulated-list-format [("CreatedAt" 20 t)
+                               ("File" 30 t)
                                ("Description" 50)]
         tabulated-list-padding 2
-        tabulated-list-sort-key nil
+        tabulated-list-sort-key (cons "CreatedAt" t)
         tabulated-list-entries 'omg-gist--query-starred)
 
   (tabulated-list-init-header))
@@ -121,6 +125,8 @@
 (defun omg-gist-list-created ()
   "Display created gists in table view."
   (interactive)
+  (when (fboundp 'omg-ensure-setup)
+    (omg-ensure-setup))
   (with-current-buffer (get-buffer-create "*omg-gist created*")
     (omg-gist-mode)
     (tabulated-list-print t)
@@ -130,7 +136,9 @@
 (defun omg-gist-list-starred ()
   "Display starred gists in table view."
   (interactive)
-  (with-current-buffer (get-buffer-create "*omg-gist starred")
+  (when (fboundp 'omg-ensure-setup)
+    (omg-ensure-setup))
+  (with-current-buffer (get-buffer-create "*omg-gist starred*")
     (omg-gist-starred-mode)
     (tabulated-list-print t)
     (switch-to-buffer (current-buffer))))

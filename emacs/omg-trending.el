@@ -167,6 +167,8 @@ For more 2-letter codes, see https://www.w3.org/International/O-charset-lang.htm
 ;;;###autoload
 (defun omg-trending-list ()
   (interactive)
+  (when (fboundp 'omg-ensure-setup)
+    (omg-ensure-setup))
   (with-current-buffer (get-buffer-create (omg-trending--get-buf-name))
     (omg-trending-mode)
     (tabulated-list-print t)

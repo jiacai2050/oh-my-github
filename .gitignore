@@ -8,6 +8,7 @@ omg-cli
 .DS_Store
 .zig-cache
 zig-out
+zig-pkg
 .env
 .project
 share.org

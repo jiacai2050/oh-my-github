@@ -13,9 +13,10 @@
 Oh My GitHub is a delightful, open source tool for managing your GitHub repositories/gists.
 
 * Features
-- Support sync repos/gists to local storage(SQLite)
+- Support sync repos/gists to local storage (SQLite)
 - Rich search syntax
-- Fast. Oh My GitHub's core is built in [[https://gcc.gnu.org/onlinedocs/gcc/Standards.html][GNU99]] C (tested with [[Https://valgrind.org/][Valgrind]]/[[https://clang.llvm.org/docs/AddressSanitizer.html][ASAN]])
+- Fast and memory-safe. Oh My GitHub's core is written in pure [[https://ziglang.org][Zig]] following [[https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md][TigerStyle]] coding guidelines
+- Pure Zig with zero external dependencies (powered by [[https://github.com/jiacai2050/stdgo][stdgo]] and [[https://github.com/jiacai2050/zig-emacs][zig-emacs]])
 
 There are mainly two user interfaces:
 - Emacs. Full-featured
@@ -40,10 +41,14 @@ There are mainly two user interfaces:
 - [ ] Issue
 
 * Development
-- Ubuntu
-- macOS
+Requires [[https://ziglang.org/download/][Zig 0.17+]]:
+#+begin_src sh
+# Build the dynamic module
+make emacs-dyn
 
-Dependencies can be found in [[file:Makefile][Makefile]]'s =install-deps= target
+# Run test suite
+make test
+#+end_src
 * LICENSE
 Copyright (c) 2022 Jiacai Liu <jiacai2050+omg@gmail.com>
 

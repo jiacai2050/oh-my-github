@@ -50,3 +50,12 @@
 (ert-deftest test-pull-guess-target-repo ()
   (should (string-equal "jiacai2050/oh-my-github" (omg-pull--guess-target-repo "git@github.com:jiacai2050/oh-my-github.git")))
   (should (string-equal "jiacai2050/oh-my-github" (omg-pull--guess-target-repo "https://github.com/jiacai2050/oh-my-github.git"))))
+
+(ert-deftest test-local-db-empty ()
+  (should (equal [] (omg-dyn-query-created-repos nil nil)))
+  (should (equal [] (omg-dyn-query-starred-repos nil nil)))
+  (should (equal [] (omg-dyn-query-created-gists)))
+  (should (equal [] (omg-dyn-query-starred-gists))))
+
+(ert-deftest test-discover-token ()
+  (should (stringp (omg--discover-token))))

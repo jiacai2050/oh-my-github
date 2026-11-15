@@ -16,12 +16,26 @@
   "Current repository's full name, use for query commits/releases/issues.")
 
 (defun omg-repo--query-starred ()
-  (seq-into (omg-dyn-query-starred-repos omg-repo--query-keyword omg-repo--query-language)
-            'list))
+  (let ((entries (seq-into (omg-dyn-query-starred-repos omg-repo--query-keyword omg-repo--query-language)
+                           'list)))
+    (when (null entries)
+      (if (and (string-empty-p omg-repo--query-keyword)
+               (string-empty-p omg-repo--query-language))
+          (message "No starred repositories in local database. Run 'M-x omg-sync' to fetch data.")
+        (message "No repositories matched keyword '%s' and language '%s'"
+                 omg-repo--query-keyword omg-repo--query-language)))
+    entries))
 
 (defun omg-repo--query-created ()
-  (seq-into (omg-dyn-query-created-repos omg-repo--query-keyword omg-repo--query-language)
-            'list))
+  (let ((entries (seq-into (omg-dyn-query-created-repos omg-repo--query-keyword omg-repo--query-language)
+                           'list)))
+    (when (null entries)
+      (if (and (string-empty-p omg-repo--query-keyword)
+               (string-empty-p omg-repo--query-language))
+          (message "No created repositories in local database. Run 'M-x omg-sync' to fetch data.")
+        (message "No repositories matched keyword '%s' and language '%s'"
+                 omg-repo--query-keyword omg-repo--query-language)))
+    entries))
 
 (defun omg-repo--get-full-name()
   (when-let ((entry (tabulated-list-get-entry))
@@ -91,12 +105,12 @@
   (setq omg-repo--query-language ""))
 
 (defun omg-repo--init-repos-tabulated-list (query-entries-fn)
-  (setq tabulated-list-format `[("Repository" 25)
-                                ("Language" 8)
-                                ("Description" 40)]
+  (setq tabulated-list-format `[("Repository" 25 t)
+                                ("Language" 10 t)
+                                ("Description" 40 nil)]
 
         tabulated-list-padding 2
-        ;; tabulated-list-sort-key sort-key
+        tabulated-list-sort-key (cons "Repository" nil)
         tabulated-list-entries query-entries-fn)
 
   (add-hook 'tabulated-list-revert-hook 'omg-repo--revert nil t)
@@ -140,6 +154,8 @@
 (defun omg-repo-list-created ()
   "Display created repositories in table view."
   (interactive)
+  (when (fboundp 'omg-ensure-setup)
+    (omg-ensure-setup))
   (with-current-buffer (get-buffer-create "*omg-repo created*")
     (omg-repo-mode)
     (tabulated-list-print t)
@@ -149,6 +165,8 @@
 (defun omg-repo-list-starred ()
   "Display starred repositories in table view."
   (interactive)
+  (when (fboundp 'omg-ensure-setup)
+    (omg-ensure-setup))
   (with-current-buffer (get-buffer-create "*omg-repo starred*")
     (omg-repo-starred-mode)
     (tabulated-list-print t)

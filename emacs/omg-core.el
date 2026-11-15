@@ -13,6 +13,11 @@
   :group 'omg
   :type 'string)
 
+(defcustom omg-token nil
+  "GitHub personal access token. If nil, will search environment, gh CLI, or authinfo."
+  :group 'omg
+  :type '(choice (const :tag "Auto" nil) string))
+
 (defcustom omg-http-timeout 10
   "Timeout used when make HTTP request"
   :group 'omg

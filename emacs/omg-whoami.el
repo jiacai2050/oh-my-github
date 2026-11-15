@@ -16,6 +16,8 @@
   "Display `username' information, or current user represented by GitHub personal access token(PAT)."
   (interactive (list (when current-prefix-arg
                        (read-string "GitHub username: "))))
+  (when (fboundp 'omg-ensure-setup)
+    (omg-ensure-setup))
   (let ((buf (get-buffer-create "*omg-whoami*"))
         (who (omg-dyn-whoami username)))
     (with-current-buffer buf
@@ -30,7 +32,7 @@
 	  (omg-whoami--insert-row "Location" (plist-get who 'location))
 	  (omg-whoami--insert-row "Email" (plist-get who 'email))
 	  (omg-whoami--insert-row "Hireable" (plist-get who 'hireable))
-	  (omg-whoami--insert-row "Public Repos" (plist-get who 'public-gists))
+	  (omg-whoami--insert-row "Public Repos" (plist-get who 'public-repos))
 	  (omg-whoami--insert-row "Public Gists" (plist-get who 'public-gists))
 	  (omg-whoami--insert-row "Private Repos" (plist-get who 'private-repos))
 	  (omg-whoami--insert-row "Private Gists" (plist-get who 'private-gists))

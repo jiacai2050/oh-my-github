@@ -1,4 +1,0 @@
--I
-/opt/homebrew/Cellar/jansson/2.14/include
--I
-/opt/homebrew/Cellar/pcre2/10.40/include

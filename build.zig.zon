@@ -1,6 +1,7 @@
 .{
-    .name = "omg",
+    .name = .omg,
     .version = "1.1.0",
+    .fingerprint = 0xbf4fb41e48d02d7c,
     .paths = .{
         "core",
         "emacs",
@@ -9,10 +10,13 @@
         "build.zig.zon",
     },
     .dependencies = .{
-        .zigcli = .{
-            .url = "https://github.com/jiacai2050/zigcli/archive/c0c48df7567ea02458e9fc1f35c4088271b8d4a6.tar.gz",
-            .hash = "12206260a09f871fcd3726540c139d1801beeda788ca593a1bdb6eb0da671d3c3522",
-            .lazy = true,
+        .stdgo = .{
+            .url = "git+https://github.com/jiacai2050/stdgo.git#94fe5f3241ab3d3996369ee2c7e6046cfe939ab3",
+            .hash = "stdgo-0.0.0--Js0jSiFCwAej-q8N7kstguO__c0Nc01_FHIDE8Zzcmj",
+        },
+        .emacs = .{
+            .url = "git+https://github.com/jiacai2050/zig-emacs.git#c019fcf9c8ef697ab75d8f1faea2adf108d59172",
+            .hash = "emacs-0.3.0--I1Ti5ouAQBkT-84RuvZDjNr76GR4iQ8xgsvPEBz1M1G",
         },
     },
 }
